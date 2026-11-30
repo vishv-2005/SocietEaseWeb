@@ -19,20 +19,39 @@
     <meta property="og:image" content="https://societease.online/images/og-preview.jpg">
     <meta property="og:site_name" content="SocietEase">
 
-    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/registration-tour.css">
+    <script src="js/registration-tour.js" defer></script>
 </head>
-<body>
-    <main class="auth-page">
-        <div class="auth-left">
-            <div>
-                <p class="auth-left-heading" style="font-size:1.75rem;font-weight:700;line-height:1.3;">Register Your<br>Society on Societ<span style="color:#a5b4fc">Ease</span></p>
-                <p>Set up any type of residential society in under 5 minutes. Apartments, villas, duplexes, row houses — we handle them all.</p>
+<body class="registration-tour">
+    <c:set var="opening" value="${sessionScope.registeredSocietyOpening}"/>
+    <c:set var="showOpening" value="${param.opened == '1' and not empty opening}"/>
+    <header class="tour-header tour-shell">
+        <a class="tour-brand" href="index.jsp"><span class="tour-mark" aria-hidden="true"></span>Societease</a>
+        <button type="button" id="tour-theme" class="tour-theme">Nightlight</button>
+    </header>
+    <main class="tour-layout tour-shell" id="registration-tour" data-step="${showOpening ? 4 : 1}">
+        <figure class="tour-scene" aria-labelledby="tour-caption">
+            <div class="tour-scene-header">
+                <span id="tour-place">Arrival courtyard</span>
+                <span id="tour-light">Daylight</span>
             </div>
-        </div>
-        <div class="auth-right" style="overflow-y:auto;">
-            <div class="auth-card" style="max-width:540px;">
-                <h1>Society Registration</h1>
-                <p class="subtitle">Fill in details to get started.</p>
+            <canvas id="tour-canvas" aria-hidden="true"></canvas>
+            <figcaption id="tour-caption">Your society name will appear at the entrance.</figcaption>
+        </figure>
+        <section class="tour-form" aria-labelledby="tour-title">
+            <c:choose>
+                <c:when test="${showOpening}">
+                    <div id="tour-opening" data-type="<c:out value='${opening.type}'/>"
+                         data-towers="<c:out value='${opening.towers}'/>" data-floors="<c:out value='${opening.floors}'/>"
+                         data-per-floor="<c:out value='${opening.perFloor}'/>" data-units="<c:out value='${opening.units}'/>">
+                        <h1 id="tour-title">Your society is open.</h1>
+                        <p class="subtitle"><strong id="tour-society-name"><c:out value="${opening.name}"/></strong> is registered with <c:out value="${opening.units}"/> units. Sign in to start managing your community.</p>
+                        <a class="btn btn-primary btn-lg" href="login.jsp">Sign in</a>
+                    </div>
+                </c:when>
+                <c:otherwise>
+                <h1 id="tour-title" tabindex="-1">Welcome to your society.</h1>
+                <p class="subtitle" id="tour-intro">Give your society a name and tell us where it is.</p>
 
                 <c:if test="${not empty error}">
                     <div class="alert alert-error">⚠️ <c:out value="${error}"/></div>
@@ -40,7 +59,7 @@
 
                 <!-- Wizard Steps -->
                 <div class="wizard-steps">
-                    <div class="wizard-step active" id="ws-1">
+                    <div class="wizard-step active" id="ws-1" aria-current="step">
                         <span class="step-number">1</span>Society
                     </div>
                     <div class="wizard-connector" id="wc-1"></div>
@@ -79,27 +98,27 @@
                         <div class="form-group">
                             <label for="pincode">Pincode *</label>
                             <input type="text" class="form-control" id="pincode" name="pincode"
-                                   placeholder="e.g., 380015" maxlength="10" required>
+                                   placeholder="e.g., 380015" inputmode="numeric" pattern="[0-9]{5,10}" maxlength="10" required>
                         </div>
 
                         <!-- Society Type Selection -->
                         <label style="font-weight:600; font-size:0.875rem; margin-bottom:0.6rem; display:block;">Society Type *</label>
                         <div class="type-selector">
-                            <div class="type-card selected" data-type="APARTMENT" onclick="selectType(this)">
+                            <button type="button" class="type-card selected" data-type="APARTMENT" aria-pressed="true" onclick="selectType(this)">
                                 <span class="type-icon">🏢</span>
                                 <span class="type-name">Apartment / Tower</span>
                                 <span class="type-desc">Towers with floors & units per floor</span>
-                            </div>
-                            <div class="type-card" data-type="INDIVIDUAL" onclick="selectType(this)">
+                            </button>
+                            <button type="button" class="type-card" data-type="INDIVIDUAL" aria-pressed="false" onclick="selectType(this)">
                                 <span class="type-icon">🏘️</span>
                                 <span class="type-name">Individual Units</span>
                                 <span class="type-desc">Villas, bungalows, duplexes, row houses, plots...</span>
-                            </div>
+                            </button>
                         </div>
                         <input type="hidden" name="societyType" id="societyType" value="APARTMENT">
 
                         <button type="button" class="btn btn-primary btn-lg" style="width:100%;" onclick="goToStep(2)">
-                            Next: Building Configuration →
+                            Continue to the site plan
                         </button>
                     </div>
 
@@ -232,7 +251,7 @@
                                 ← Back
                             </button>
                             <button type="button" class="btn btn-primary btn-lg" style="flex:2;" onclick="goToStep(3)">
-                                Next: Your Account →
+                                Continue to the office
                             </button>
                         </div>
                     </div>
@@ -275,8 +294,9 @@
                 <p style="text-align:center; margin-top:1.5rem; color: var(--text-secondary); font-size: 0.9rem;">
                     Already registered? <a href="login.jsp" style="font-weight:600;">Log In</a>
                 </p>
-            </div>
-        </div>
+                </c:otherwise>
+            </c:choose>
+        </section>
     </main>
 
     <script>
@@ -284,8 +304,10 @@
 
         // --- Society Type Selection ---
         function selectType(card) {
-            document.querySelectorAll('.type-card').forEach(c => c.classList.remove('selected'));
-            card.classList.add('selected');
+            document.querySelectorAll('.type-card').forEach(option => {
+                option.classList.toggle('selected', option === card);
+                option.setAttribute('aria-pressed', String(option === card));
+            });
             currentType = card.getAttribute('data-type');
             document.getElementById('societyType').value = currentType;
 
@@ -295,7 +317,6 @@
 
             // Set required attributes appropriately
             const aptFields = document.querySelectorAll('#config-apartment input');
-            const indFields = document.querySelectorAll('#config-individual input, #config-individual select');
 
             if (currentType === 'APARTMENT') {
                 aptFields.forEach(f => f.setAttribute('required', ''));
@@ -364,6 +385,7 @@
                 const panel1Fields = document.querySelectorAll('#panel-1 [required]');
                 for (let field of panel1Fields) {
                     if (!field.value.trim()) { field.focus(); return; }
+                    if (!field.reportValidity()) return;
                 }
             }
             if (step > 2) {
@@ -372,7 +394,8 @@
                     const aptFields = ['totalTowers', 'floorsPerTower', 'unitsPerFloor'];
                     for (let id of aptFields) {
                         const f = document.getElementById(id);
-                        if (!f.value || parseInt(f.value) < 1) { f.focus(); return; }
+                        if (!f.value) { f.focus(); return; }
+                        if (!f.reportValidity()) return;
                     }
                 } else {
                     const hasBlocks = document.getElementById('hasBlocks').checked;
@@ -380,11 +403,13 @@
                         const blockFields = ['totalBlocks', 'unitsPerBlock'];
                         for (let id of blockFields) {
                             const f = document.getElementById(id);
-                            if (!f.value || parseInt(f.value) < 1) { f.focus(); return; }
+                            if (!f.value) { f.focus(); return; }
+                            if (!f.reportValidity()) return;
                         }
                     } else {
                         const f = document.getElementById('totalUnits');
-                        if (!f.value || parseInt(f.value) < 1) { f.focus(); return; }
+                        if (!f.value) { f.focus(); return; }
+                        if (!f.reportValidity()) return;
                     }
                 }
             }
@@ -397,13 +422,19 @@
             for (let i = 1; i <= 3; i++) {
                 const ws = document.getElementById('ws-' + i);
                 ws.classList.remove('active', 'completed');
+                ws.removeAttribute('aria-current');
                 if (i < step) ws.classList.add('completed');
-                if (i === step) ws.classList.add('active');
+                if (i === step) {
+                    ws.classList.add('active');
+                    ws.setAttribute('aria-current', 'step');
+                }
             }
             for (let i = 1; i <= 2; i++) {
                 const wc = document.getElementById('wc-' + i);
                 wc.classList.toggle('completed', i < step);
             }
+            document.getElementById('registration-tour').dataset.step = step;
+            document.dispatchEvent(new Event('tour-step'));
         }
 
         // --- Live Preview ---
@@ -417,11 +448,11 @@
                 const units = parseInt(document.getElementById('unitsPerFloor').value) || 1;
                 const total = towers * floors * units;
 
-                previewText.innerHTML =
+                previewText.textContent =
                     towers + ' Tower' + (towers > 1 ? 's' : '') +
-                    ' &times; ' + floors + ' Floor' + (floors > 1 ? 's' : '') +
-                    ' &times; ' + units + ' Unit' + (units > 1 ? 's' : '') +
-                    ' = <strong>' + total + ' apartments</strong>';
+                    ' × ' + floors + ' Floor' + (floors > 1 ? 's' : '') +
+                    ' × ' + units + ' Unit' + (units > 1 ? 's' : '') +
+                    ' = ' + total + ' apartments';
 
                 const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
                 let first = letters[0] + '-101';
@@ -439,10 +470,10 @@
                     const total = blocks * perBlock;
                     const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
-                    previewText.innerHTML =
+                    previewText.textContent =
                         blocks + ' ' + blockName + (blocks > 1 ? 's' : '') +
-                        ' &times; ' + perBlock + ' ' + unitName + (perBlock > 1 ? 's' : '') +
-                        ' = <strong>' + total + ' units</strong>';
+                        ' × ' + perBlock + ' ' + unitName + (perBlock > 1 ? 's' : '') +
+                        ' = ' + total + ' units';
 
                     let samples = [];
                     if (numStyle === 'BLOCK_UNIT') {
@@ -460,7 +491,7 @@
                 } else {
                     const total = parseInt(document.getElementById('totalUnits').value) || 1;
 
-                    previewText.innerHTML = '<strong>' + total + ' ' + unitName + (total > 1 ? 's' : '') + '</strong>';
+                    previewText.textContent = total + ' ' + unitName + (total > 1 ? 's' : '');
 
                     let samples = [];
                     if (numStyle === 'PREFIX') {
@@ -474,10 +505,11 @@
                     previewLabels.textContent = 'Labels: ' + samples.join(', ');
                 }
             }
+            document.dispatchEvent(new Event('tour-layout'));
         }
 
         // --- Form Validation ---
-        document.getElementById('registerForm').addEventListener('submit', function(e) {
+        document.getElementById('registerForm')?.addEventListener('submit', function(e) {
             const pass = document.getElementById('rpPassword').value;
             const confirm = document.getElementById('rpPasswordConfirm').value;
             const err = document.getElementById('passwordError');
@@ -511,9 +543,7 @@
             }
         });
 
-        // Initialize preview
-        updatePreview();
+        if (document.getElementById('registerForm')) updatePreview();
     </script>
-    <script src="js/global-ui.js" defer></script>
 </body>
 </html>

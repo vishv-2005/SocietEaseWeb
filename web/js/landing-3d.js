@@ -178,6 +178,8 @@
         const sinYaw = Math.sin(angle);
         cameraView = { angle, magnification: scale / baseScale, x: centerX / width, y: centerY / height };
         const faces = [];
+        let groundLayer = true;
+        let selectedWindow;
 
         function project(x, y, z) {
             const distance = x * sinYaw + z * cosYaw;
@@ -209,7 +211,7 @@
             const normal = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x);
             if (normal >= -0.01) return;
             faces.push({
-                points, color, detail, windows: [],
+                points, color, detail, windows: [], groundLayer,
                 depth: points.reduce((sum, point) => sum + point.depth, 0) / points.length
             });
         }
@@ -258,9 +260,7 @@
                         face.windows.push({ id, points, variant, floor, tone });
                         fill(points, glass, palette.stroke);
                         if (room?.id === id && roomProgress > 0.31 && !approach) {
-                            context.globalAlpha = clamp((roomProgress - 0.31) / 0.35, 0, 1);
-                            drawRoom(points, variant, time);
-                            context.globalAlpha = 1;
+                            selectedWindow = { points, variant };
                         } else {
                             panel(u, v + 0.30 / floors, 0.69 / columns, 0.035 / floors, roof);
                         }
@@ -304,6 +304,7 @@
         box(0, -0.37, 0, 8.38, 0.31, 6.28, palette.stone, palette.terrace[0]);
         box(0, -0.06, 2.15, 7.95, 0.062, 0.53, palette.stone, palette.stone[0]);
         box(0.53, -0.06, 0.47, 0.47, 0.063, 3.1, palette.stone, palette.stone[0]);
+        groundLayer = false;
         tower(-2.54, -0.51, 1.71, 1.85, 7, 0);
         tower(0.03, -1.19, 2.12, 2.05, 9, 1);
         tower(2.58, -0.16, 1.71, 1.79, 6, 2);
@@ -322,11 +323,16 @@
             box(x, 0.01, z, 0.16, 0.21, 0.16, palette.stone, palette.green[1]);
             box(x, 0.18, z, size, 0.45 + size * 0.25, size, [palette.green[1], palette.green[0]], palette.green[0]);
         });
-        faces.sort((a, b) => a.depth - b.depth);
+        faces.sort((a, b) => Number(b.groundLayer) - Number(a.groundLayer) || a.depth - b.depth);
         hitFaces = faces;
         for (const face of faces) {
             fill(face.points, face.color, palette.stroke);
             if (face.detail) face.detail(face);
+        }
+        if (selectedWindow) {
+            context.globalAlpha = clamp((roomProgress - 0.31) / 0.35, 0, 1);
+            drawRoom(selectedWindow.points, selectedWindow.variant, time);
+            context.globalAlpha = 1;
         }
     }
 
@@ -482,13 +488,26 @@
     });
     lighting.addEventListener('click', () => {
         if (approach) return;
-        daylight = !daylight;
+        setDaylight(!daylight);
+    });
+
+    function setDaylight(isDay) {
+        daylight = isDay;
         lighting.textContent = daylight ? 'Nightlight' : 'Daylight';
         document.documentElement.classList.toggle('is-night', !daylight);
         model.classList.toggle('is-day', daylight);
         document.getElementById('model-label').textContent = daylight ? 'In daylight' : 'After dark';
+        try { sessionStorage.setItem('societease-theme', daylight ? 'day' : 'night'); } catch (error) { /* Storage can be unavailable. */ }
         requestRender();
-    });
+    }
+
+    function restoreTheme() {
+        try {
+            const saved = sessionStorage.getItem('societease-theme');
+            if (saved) setDaylight(saved === 'day');
+        } catch (error) { /* Keep the current theme if storage is unavailable. */ }
+    }
+    restoreTheme();
 
     document.querySelectorAll('a[href="register.jsp"]').forEach((link) => {
         link.addEventListener('click', (event) => {
@@ -504,7 +523,9 @@
         });
     });
     window.addEventListener('pageshow', (event) => {
-        if (!event.persisted || !approach) return;
+        if (!event.persisted) return;
+        restoreTheme();
+        if (!approach) return;
         approach = null;
         model.classList.remove('is-approaching');
         closeRoom();
