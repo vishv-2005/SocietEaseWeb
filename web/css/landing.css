@@ -12,6 +12,15 @@
     scroll-behavior: smooth;
 }
 
+:root.is-night {
+    color-scheme: dark;
+    --ink: #f5eaff;
+    --muted: #c8b9da;
+    --paper: #181225;
+    --violet: #c9a6ff;
+    --line: #493655;
+}
+
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; }
 a { color: inherit; }
@@ -31,6 +40,9 @@ button { font: inherit; }
 .button:hover { transform: translateY(-2px); }
 .button-dark { background: var(--ink); color: white; }
 .button-dark:hover { background: #453064; }
+.is-night .button-dark { background: #d5baf9; color: #241631; }
+.is-night .button-dark:hover { background: #ead9ff; }
+.is-night .mark { background: #3a2854; }
 .button-accent { min-height: 54px; background: var(--accent); color: #231526; box-shadow: 0 7px 17px #dd714046; }
 .button-accent:hover { background: #ffa488; }
 .text-link { text-underline-offset: 5px; font-weight: 700; font-size: .9rem; }
@@ -48,7 +60,8 @@ h1 em { color: var(--violet); font-weight: 400; }
 .actions { flex-wrap: wrap; }
 
 .model { position: relative; isolation: isolate; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; height: clamp(500px, 46vw, 615px); margin: 0; padding: clamp(1rem, 2.2vw, 1.8rem); overflow: hidden; border: 1px solid #483367; border-radius: 25px; color: #fff1ff; background: radial-gradient(ellipse at 50% 53%, #59438b, #30234e 51%, #1e172d 87%); box-shadow: 0 25px 50px #24144230; }
-.model.is-day { background: radial-gradient(ellipse at 50% 54%, #fdf0f8, #ddd0fa 57%, #bba8e7); color: #211630; border-color: #ab95d9; }
+.model.is-day { background: radial-gradient(circle at 74% 20%, #ffe4b8 0, #fff2df8c 12%, transparent 35%), radial-gradient(ellipse at 50% 54%, #fdf0f8, #ddd0fa 57%, #bba8e7); color: #211630; border-color: #ab95d9; }
+.is-night .model { background: radial-gradient(circle at 77% 19%, #e7d3ff55, transparent 15%), radial-gradient(ellipse at 50% 53%, #59438b, #30234e 48%, #1b132d 87%); box-shadow: 0 25px 60px #0d081895; }
 .model { scroll-margin-block: 1rem; }
 .viewfinder { position: absolute; z-index: -1; inset: 0; opacity: .45; background: linear-gradient(90deg, #d5bdff22 1px, transparent 1px), linear-gradient(#d5bdff22 1px, transparent 1px); background-size: 32px 32px; mask-image: radial-gradient(ellipse, black, transparent 76%); }
 .model-heading, .model-caption { display: flex; align-items: center; justify-content: space-between; gap: .65rem; font-size: .875rem; }
@@ -56,6 +69,7 @@ h1 em { color: var(--violet); font-weight: 400; }
 .model-subtitle, .model-caption span { color: #e0ceff; }
 .is-day .model-subtitle, .is-day .model-caption span { color: #51416c; }
 #societyScene { display: block; width: 100%; height: 100%; min-height: 0; cursor: grab; touch-action: pan-y; }
+#societyScene.over-window { cursor: zoom-in; }
 #societyScene.is-dragging { cursor: grabbing; }
 .model.is-approaching #societyScene { cursor: wait; }
 .model.is-approaching .model-controls { opacity: .55; }
@@ -70,12 +84,14 @@ h1 em { color: var(--violet); font-weight: 400; }
 .is-day .model-controls button:hover { background: #e8daff; }
 
 .capabilities { padding-block: clamp(3rem, 7vw, 6.5rem); background: #eee7fd; border-block: 1px solid #e3d9f6; }
+.is-night .capabilities { background: #241935; border-color: var(--line); }
 .section-intro, .closing { display: flex; justify-content: space-between; align-items: end; gap: 1.5rem; }
 h2 { font-size: clamp(2.55rem, 5.1vw, 5rem); line-height: .99; letter-spacing: -.065em; }
 .section-intro p, .closing p, .feature-list p { color: var(--muted); line-height: 1.6; }
 .section-intro p { max-width: 37ch; }
 .feature-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: .85rem; margin-top: 2rem; }
 .feature-list article { min-width: 0; display: grid; align-content: start; gap: .7rem; background: #f8f4ff; border: 1px solid #dcd0f1; border-radius: 14px; padding: clamp(1rem, 2.4vw, 2rem); }
+.is-night .feature-list article { background: #302140; border-color: var(--line); }
 .feature-list h3 { font-size: 1.17rem; }
 .feature-icon { display: block; height: 28px; width: 32px; position: relative; color: var(--violet); margin-bottom: .5rem; }
 .icon-layout { background: linear-gradient(currentColor, currentColor) 0 bottom / 7px 60%, linear-gradient(currentColor, currentColor) center bottom / 7px 100%, linear-gradient(currentColor, currentColor) right bottom / 7px 75%; background-repeat: no-repeat; }

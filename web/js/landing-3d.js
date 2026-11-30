@@ -39,19 +39,17 @@
     let targetYaw = yaw;
     let hoverTilt = 0;
     let drag = null;
-    let daylight = false;
+    let daylight = true;
     let visible = true;
     let frame = 0;
     let scrollOffset = 0;
     let reveal = 0;
-    let zoom = 1;
-    let targetZoom = 1;
-    let focusX = 0.5;
-    let focusY = 0.5;
     let approach = null;
     let cameraView;
     let hitFaces = [];
-    let building = false;
+    let room = null;
+    let roomProgress = 0;
+    let roomOpen = false;
 
     function path(points) {
         context.beginPath();
@@ -71,6 +69,77 @@
         }
     }
 
+    function drawRoom(points, variant, time) {
+        const [bottomLeft, , topRight, topLeft] = points;
+        context.save();
+        path(points);
+        context.clip();
+        context.transform(
+            (topRight.x - topLeft.x) / 160, (topRight.y - topLeft.y) / 160,
+            (bottomLeft.x - topLeft.x) / 110, (bottomLeft.y - topLeft.y) / 110,
+            topLeft.x, topLeft.y
+        );
+        const rect = (x, y, w, h, color) => {
+            context.fillStyle = color;
+            context.fillRect(x, y, w, h);
+        };
+        const circle = (x, y, radius, color) => {
+            context.beginPath();
+            context.arc(x, y, radius, 0, Math.PI * 2);
+            context.fillStyle = color;
+            context.fill();
+        };
+        const wall = context.createLinearGradient(0, 0, 150, 105);
+        wall.addColorStop(0, daylight ? '#ffead8' : '#efad9e');
+        wall.addColorStop(1, daylight ? '#c6aadf' : '#76609a');
+        rect(0, 0, 160, 110, wall);
+        rect(0, 81, 160, 29, daylight ? '#a486bc' : '#694776');
+        rect(13, 18, 29, 24, '#73538b');
+        rect(16, 21, 23, 18, '#ffe4c0');
+        circle(30, 29, 5, '#e68c84');
+        rect(134, 69, 16, 26, '#b46c84');
+        circle(142, 62, 12, '#697967');
+        circle(136, 69, 7, '#879989');
+
+        const personX = [79, 103, 74, 101][variant];
+        const personY = [52, 54, 39, 55][variant];
+        const motionOffset = motion.matches ? 0 : Math.sin(time * 0.003) * 2.5;
+        const shirt = ['#735caa', '#db7e73', '#624874', '#8273b3'][variant];
+        circle(personX, personY, 9, '#9c5e59');
+        circle(personX - 2, personY - 4, 8, '#37233c');
+        rect(personX - 10, personY + 8, 20, 24, shirt);
+        rect(personX + 5, personY + 12, 15 + motionOffset, 5, '#bd7e69');
+
+        if (variant === 0 || variant === 3) {
+            rect(32, 78, 95, 8, '#62456f');
+            rect(39, 86, 4, 20, '#4a355a');
+            rect(114, 86, 4, 20, '#4a355a');
+            if (variant === 0) {
+                rect(93, 61, 23, 16, '#443659');
+                rect(95, 63, 19, 12, '#d7bfff');
+            } else {
+                rect(63, 72, 25, 6, '#fbe1be');
+                rect(101, 68, 7, 10, '#f9cab3');
+            }
+        } else if (variant === 1) {
+            rect(48, 72, 80, 24, '#72559a');
+            rect(48, 69, 12, 24, '#9474b8');
+            rect(116, 69, 12, 24, '#9474b8');
+            rect(105, 66, 19, 13, '#f8dcaa');
+            rect(114, 67, 1, 10, '#a38398');
+        } else {
+            rect(42, 69, 87, 27, '#6e507a');
+            rect(42, 67, 87, 5, '#fae1d3');
+            rect(87, 60, 22, 8, '#523d65');
+            rect(94, 59 + motionOffset, 3, 3, '#ffdcaa');
+        }
+        rect(0, 0, 160, 4, '#5b3c70');
+        rect(0, 106, 160, 4, '#5b3c70');
+        rect(0, 0, 4, 110, '#5b3c70');
+        rect(156, 0, 4, 110, '#5b3c70');
+        context.restore();
+    }
+
     function render(time) {
         if (!width || !height) return;
 
@@ -78,10 +147,19 @@
         const motionAllowed = !motion.matches;
         let angle = yaw + (motionAllowed ? scrollOffset + hoverTilt + Math.sin(time * 0.00042) * 0.09 : 0);
         const baseScale = Math.min(width / 12.3, height / 10.35);
-        let scale = baseScale * (motionAllowed ? mix(0.79, 1, reveal) : 1) * zoom;
-        let centerX = width * (0.5 + (0.5 - focusX) * (zoom - 1));
+        let scale = baseScale * (motionAllowed ? mix(0.79, 1, reveal) : 1);
+        let centerX = width * 0.5;
         const restY = 0.67 + (motionAllowed ? (1 - reveal) * 0.08 : 0);
-        let centerY = height * (restY + (restY - focusY) * (zoom - 1));
+        let centerY = height * restY;
+        if (room) {
+            const start = room.view;
+            const magnification = mix(start.magnification, room.magnification, roomProgress);
+            const ratio = magnification / start.magnification;
+            angle = start.angle;
+            scale = baseScale * magnification;
+            centerX = width * (mix(room.x, 0.5, roomProgress) + (start.x - room.x) * ratio);
+            centerY = height * (mix(room.y, 0.5, roomProgress) + (start.y - room.y) * ratio);
+        }
         if (approach) {
             const progress = clamp((time - approach.started) / 920, 0, 1);
             const turn = 1 - Math.pow(1 - clamp(progress / 0.68, 0, 1), 3);
@@ -131,7 +209,7 @@
             const normal = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x);
             if (normal >= -0.01) return;
             faces.push({
-                points, color, detail, building,
+                points, color, detail, windows: [],
                 depth: points.reduce((sum, point) => sum + point.depth, 0) / points.length
             });
         }
@@ -146,8 +224,8 @@
             const walls = [[[a,e], [b,e]], [[b,e], [b,c]], [[b,c], [a,c]], [[a,c], [a,e]]];
             walls.forEach(([[x1,z1], [x2,z2]], index) => {
                 const corners = [[x1,y,z1], [x2,y,z2], [x2,t,z2], [x1,t,z1]];
-                const draw = facade && (() => facade((u, v) =>
-                    project(x1 + (x2 - x1) * u, y + v * h, z1 + (z2 - z1) * u), index));
+                const draw = facade && ((face) => facade((u, v) =>
+                    project(x1 + (x2 - x1) * u, y + v * h, z1 + (z2 - z1) * u), index, face));
                 addFace(corners, sides[index % sides.length], draw);
             });
         }
@@ -159,7 +237,7 @@
             const color = palette.towers[tone];
             const side = palette.towers[(tone + 2) % 3];
             const roof = palette.roofs[tone];
-            box(x, foundation, z, w, h, d, [color, side], roof, (point, wall) => {
+            box(x, foundation, z, w, h, d, [color, side], roof, (point, wall, face) => {
                 const panel = (u, v, du, dv, shade, stroke) =>
                     fill([point(u,v), point(u+du,v), point(u+du,v+dv), point(u,v+dv)], shade, stroke);
 
@@ -171,8 +249,21 @@
                         const u = 0.075 + col * (0.87 / columns);
                         const lit = (floor * 13 + col * 7 + tone * 5 + wall * 3) % 11 < 5;
                         const glass = lit ? palette.lit[(floor + col + tone) % 3] : palette.glass[(floor + col + tone) % 3];
-                        panel(u, v + 0.25 / floors, 0.69 / columns, 0.49 / floors, glass, palette.stroke);
-                        panel(u, v + 0.30 / floors, 0.69 / columns, 0.035 / floors, roof);
+                        const lower = v + 0.25 / floors;
+                        const upper = lower + 0.49 / floors;
+                        const right = u + 0.69 / columns;
+                        const points = [point(u, lower), point(right, lower), point(right, upper), point(u, upper)];
+                        const id = `${tone}-${wall}-${floor}-${col}`;
+                        const variant = (tone * 17 + wall * 19 + floor * 11 + col * 7) % 4;
+                        face.windows.push({ id, points, variant, floor, tone });
+                        fill(points, glass, palette.stroke);
+                        if (room?.id === id && roomProgress > 0.31 && !approach) {
+                            context.globalAlpha = clamp((roomProgress - 0.31) / 0.35, 0, 1);
+                            drawRoom(points, variant, time);
+                            context.globalAlpha = 1;
+                        } else {
+                            panel(u, v + 0.30 / floors, 0.69 / columns, 0.035 / floors, roof);
+                        }
                     }
                     panel(0, v + 0.05 / floors, 1, 0.085 / floors, roof);
                 }
@@ -213,11 +304,9 @@
         box(0, -0.37, 0, 8.38, 0.31, 6.28, palette.stone, palette.terrace[0]);
         box(0, -0.06, 2.15, 7.95, 0.062, 0.53, palette.stone, palette.stone[0]);
         box(0.53, -0.06, 0.47, 0.47, 0.063, 3.1, palette.stone, palette.stone[0]);
-        building = true;
         tower(-2.54, -0.51, 1.71, 1.85, 7, 0);
         tower(0.03, -1.19, 2.12, 2.05, 9, 1);
         tower(2.58, -0.16, 1.71, 1.79, 6, 2);
-        building = false;
 
         // Frame the entrance at the front edge of the plaza.
         const gateWalls = [palette.towers[1], palette.stone[1]];
@@ -237,7 +326,7 @@
         hitFaces = faces;
         for (const face of faces) {
             fill(face.points, face.color, palette.stroke);
-            if (face.detail) face.detail();
+            if (face.detail) face.detail(face);
         }
     }
 
@@ -253,7 +342,8 @@
             scrollOffset = mix(scrollOffset, progress * 1.35, 0.075);
         }
         yaw = motion.matches ? targetYaw : yaw + (targetYaw - yaw) * 0.14;
-        zoom = motion.matches ? targetZoom : mix(zoom, targetZoom, 0.13);
+        roomProgress = motion.matches ? Number(roomOpen) : mix(roomProgress, Number(roomOpen), 0.11);
+        if (!roomOpen && roomProgress < 0.025) room = null;
         render(time);
         if ((approach && !approach.navigated) || (visible && !motion.matches)) requestRender();
     }
@@ -274,32 +364,74 @@
 
     function rotate(amount) {
         if (approach) return;
+        if (roomOpen) closeRoom();
         targetYaw += amount;
         requestRender();
     }
 
-    function setZoom(x, y, magnification) {
-        if (approach) return;
-        if (magnification > 1) {
-            focusX = x;
-            focusY = y;
-        }
-        targetZoom = magnification;
-        zoomButton.textContent = magnification > 1 ? '\u2212' : '+';
-        zoomButton.setAttribute('aria-pressed', String(magnification > 1));
-        zoomButton.setAttribute('aria-label', magnification > 1 ? 'Reset model zoom' : 'Zoom in on the model');
+    function updateRoomControl() {
+        zoomButton.textContent = roomOpen ? '\u2212' : '+';
+        zoomButton.setAttribute('aria-pressed', String(roomOpen));
+        zoomButton.setAttribute('aria-label', roomOpen ? 'Return to the society model' : 'Look through a window');
         requestRender();
     }
 
-    function clickedBuilding(x, y) {
-        for (let i = hitFaces.length - 1; i >= 0; i -= 1) {
-            const { points, building: towerFace } = hitFaces[i];
-            if (points.every((a, index) => {
-                const b = points[(index + 1) % points.length];
-                return (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x) <= 0;
-            })) return towerFace;
+    function closeRoom() {
+        roomOpen = false;
+        description.textContent = instruction;
+        updateRoomControl();
+    }
+
+    function windowCenter(window) {
+        const [a, , c] = window.points;
+        return { x: (a.x + c.x) / 2, y: (a.y + c.y) / 2 };
+    }
+
+    function openRoom(window) {
+        if (approach || !cameraView || !window) return;
+        const center = windowCenter(window);
+        const paneWidth = Math.abs(window.points[1].x - window.points[0].x);
+        const paneHeight = Math.abs(window.points[3].y - window.points[0].y);
+        const factor = Math.min(width * 0.66 / paneWidth, height * 0.61 / paneHeight, 20);
+        room = {
+            id: window.id, x: center.x / width, y: center.y / height,
+            view: cameraView, magnification: clamp(cameraView.magnification * factor, 5, 22)
+        };
+        roomProgress = 0;
+        roomOpen = true;
+        const activities = ['Working at a laptop', 'Reading in the living room', 'Cooking in the kitchen', 'Writing at the table'];
+        description.textContent = `Floor ${window.floor + 1} · ${activities[window.variant]}`;
+        updateRoomControl();
+    }
+
+    function contains(points, x, y) {
+        return points.every((a, index) => {
+            const b = points[(index + 1) % points.length];
+            return (b.x - a.x) * (y - a.y) - (b.y - a.y) * (x - a.x) <= 0;
+        });
+    }
+
+    function nearestWindow(windows, x, y) {
+        let nearest;
+        let distance = Infinity;
+        for (const window of windows) {
+            const center = windowCenter(window);
+            const candidate = Math.hypot(center.x - x, center.y - y);
+            if (candidate < distance) {
+                distance = candidate;
+                nearest = window;
+            }
         }
-        return false;
+        return nearest;
+    }
+
+    function clickedWindow(x, y) {
+        for (let i = hitFaces.length - 1; i >= 0; i -= 1) {
+            const { points, windows } = hitFaces[i];
+            if (contains(points, x, y)) {
+                return windows.find((window) => contains(window.points, x, y)) || nearestWindow(windows, x, y);
+            }
+        }
     }
 
     canvas.addEventListener('pointerdown', (event) => {
@@ -316,7 +448,9 @@
             rotate((event.clientX - drag.x) * 0.012);
             drag.x = event.clientX;
         } else if (!drag && !motion.matches && event.pointerType === 'mouse') {
-            hoverTilt = (event.offsetX / width - 0.5) * 0.14;
+            const window = clickedWindow(event.offsetX, event.offsetY);
+            canvas.classList.toggle('over-window', Boolean(window) || roomOpen);
+            hoverTilt = window || roomOpen ? 0 : (event.offsetX / width - 0.5) * 0.14;
         }
     });
     canvas.addEventListener('pointerup', (event) => {
@@ -324,22 +458,33 @@
         const rect = canvas.getBoundingClientRect();
         const x = event.clientX - rect.left;
         const y = event.clientY - rect.top;
-        if (targetZoom > 1) setZoom(focusX, focusY, 1);
-        else if (clickedBuilding(x, y)) setZoom(x / width, y / height, 1.7);
+        if (roomOpen) closeRoom();
+        else openRoom(clickedWindow(x, y));
     });
     canvas.addEventListener('lostpointercapture', () => {
         drag = null;
         canvas.classList.remove('is-dragging');
     });
-    canvas.addEventListener('pointerleave', () => { hoverTilt = 0; });
+    canvas.addEventListener('pointerleave', () => {
+        hoverTilt = 0;
+        canvas.classList.remove('over-window');
+    });
 
     document.getElementById('rotate-left').addEventListener('click', () => rotate(-Math.PI / 6));
     document.getElementById('rotate-right').addEventListener('click', () => rotate(Math.PI / 6));
-    zoomButton.addEventListener('click', () => setZoom(0.5, 0.44, targetZoom > 1 ? 1 : 1.7));
+    zoomButton.addEventListener('click', () => {
+        if (approach) return;
+        if (roomOpen) closeRoom();
+        else openRoom(nearestWindow(hitFaces.flatMap((face) => face.windows), width * 0.5, height * 0.44));
+    });
+    model.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && roomOpen && !approach) closeRoom();
+    });
     lighting.addEventListener('click', () => {
         if (approach) return;
         daylight = !daylight;
-        lighting.setAttribute('aria-pressed', String(daylight));
+        lighting.textContent = daylight ? 'Nightlight' : 'Daylight';
+        document.documentElement.classList.toggle('is-night', !daylight);
         model.classList.toggle('is-day', daylight);
         document.getElementById('model-label').textContent = daylight ? 'In daylight' : 'After dark';
         requestRender();
@@ -362,7 +507,7 @@
         if (!event.persisted || !approach) return;
         approach = null;
         model.classList.remove('is-approaching');
-        description.textContent = instruction;
+        closeRoom();
         requestRender();
     });
 
