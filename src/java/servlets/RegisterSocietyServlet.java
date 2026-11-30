@@ -6,6 +6,8 @@ import util.InputValidator;
 import util.PasswordUtil;
 import java.io.IOException;
 import java.sql.*;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import javax.servlet.ServletException;
@@ -190,8 +192,15 @@ public class RegisterSocietyServlet extends HttpServlet {
 
             LOGGER.info("Registration complete. " + totalUnitsGenerated + " units created for society: " + societyName);
 
-            // Redirect to login with success message
-            response.sendRedirect(request.getContextPath() + "/login.jsp?msg=registered&apartments=" + totalUnitsGenerated);
+            Map<String, Object> opening = new HashMap<>();
+            opening.put("name", societyName);
+            opening.put("type", societyType);
+            opening.put("towers", totalTowers);
+            opening.put("floors", floorsPerTower);
+            opening.put("perFloor", unitsPerFloor);
+            opening.put("units", totalUnitsGenerated);
+            request.getSession().setAttribute("registeredSocietyOpening", opening);
+            response.sendRedirect(request.getContextPath() + "/register.jsp?opened=1");
 
         } catch (IllegalArgumentException e) {
             request.setAttribute("error", e.getMessage());

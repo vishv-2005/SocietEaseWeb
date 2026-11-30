@@ -41,7 +41,7 @@
                 </div>
             </div>
 
-            <figure class="model" id="society-model" aria-labelledby="model-title">
+            <figure class="model is-day" id="society-model" aria-labelledby="model-title">
                 <div class="viewfinder" aria-hidden="true"></div>
                 <div class="model-heading">
                     <span id="model-title">The society model</span>
@@ -50,14 +50,14 @@
                 <canvas id="societyScene" aria-label="Interactive 3D model of a residential complex with three towers" role="img">Three residential towers sit on a landscaped plaza.</canvas>
                 <figcaption class="model-caption">
                     <div>
-                        <strong id="model-label">After dark</strong>
-                        <span id="model-description" aria-live="polite">Drag to turn. Tap a tower to zoom.</span>
+                        <strong id="model-label">In daylight</strong>
+                        <span id="model-description" aria-live="polite">Drag to turn. Tap a window to look inside.</span>
                     </div>
                     <div class="model-controls" aria-label="Model controls">
                         <button type="button" id="rotate-left" aria-label="Rotate building left">&#8634;</button>
                         <button type="button" id="rotate-right" aria-label="Rotate building right">&#8635;</button>
-                        <button type="button" id="model-zoom" aria-label="Zoom in on the model" aria-pressed="false">+</button>
-                        <button type="button" id="lighting" aria-pressed="false">Daylight</button>
+                        <button type="button" id="model-zoom" aria-label="Look through a window" aria-pressed="false">+</button>
+                        <button type="button" id="lighting">Nightlight</button>
                     </div>
                 </figcaption>
             </figure>
