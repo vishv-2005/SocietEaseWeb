@@ -1,128 +1,109 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="SocietEase - modern society management for residents, maintenance, complaints, notices, and secure operations.">
-    <meta name="robots" content="index, follow">
-    <title>SocietEase – Society Management Made Simple</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Register your residential society and manage residents, maintenance, complaints, and notices with SocietEase.">
+    <title>SocietEase | A better way to run your society</title>
     <link rel="canonical" href="https://societease.online/">
-    <link rel="icon" href="favicon.ico" type="image/x-icon">
-
-    <!-- Open Graph / Social Sharing -->
+    <link rel="icon" href="favicon.ico">
     <meta property="og:type" content="website">
-    <meta property="og:title" content="SocietEase – Society Management Made Simple">
-    <meta property="og:description" content="Register a society, manage residents, collect maintenance, resolve complaints, and send notices from one secure dashboard.">
+    <meta property="og:title" content="SocietEase | A better way to run your society">
+    <meta property="og:description" content="One place for residents, maintenance, complaints, and notices.">
     <meta property="og:url" content="https://societease.online/">
     <meta property="og:image" content="https://societease.online/images/og-preview.jpg">
-    <meta property="og:site_name" content="SocietEase">
-
-    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/landing.css">
+    <script src="js/landing-3d.js" defer></script>
 </head>
-<body class="landing-body">
-    <main class="landing-hero landing-hero-3d">
-        <canvas id="societyScene" class="society-scene" aria-hidden="true"></canvas>
-        <div class="landing-grid" aria-hidden="true"></div>
-
-        <nav class="landing-nav" aria-label="Primary">
-            <a href="index.jsp" class="landing-brand" aria-label="SocietEase home">
-                <span class="brand-mark">SE</span>
-                <span>Societ<span>Ease</span></span>
-            </a>
-            <div class="landing-nav-actions">
-                <a href="login.jsp" class="nav-link">Login</a>
-                <a href="register.jsp" class="btn btn-white btn-sm">Register</a>
-            </div>
+<body>
+    <header class="masthead shell">
+        <a class="wordmark" href="index.jsp">
+            <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
+            Societease
+        </a>
+        <nav aria-label="Primary">
+            <a class="overview-link" href="#how-it-works">How it works</a>
+            <a class="login-link" href="login.jsp">Log in</a>
+            <a class="button button-dark nav-register" href="register.jsp">Register society</a>
         </nav>
+    </header>
 
-        <section class="landing-stage">
-            <div class="landing-copy">
-                <p class="landing-kicker">Multi-tenant residential operations</p>
-                <h1>Societease</h1>
-                <p class="landing-lede">
-                    Register a society, generate towers and apartments, manage residents,
-                    collect maintenance, resolve complaints, and send notices from one secure dashboard.
-                </p>
-
-                <div class="landing-actions">
-                    <a href="register.jsp" class="btn btn-white btn-lg" id="btn-register">Register Your Society</a>
-                    <a href="login.jsp" class="btn btn-outline btn-lg" id="btn-login">Login</a>
-                </div>
-
-                <div class="landing-metrics" aria-label="Platform capabilities">
-                    <div>
-                        <strong>13</strong>
-                        <span>auto-managed database tables</span>
-                    </div>
-                    <div>
-                        <strong>AES</strong>
-                        <span>encrypted resident records</span>
-                    </div>
-                    <div>
-                        <strong>24/7</strong>
-                        <span>notices, complaints, and payments</span>
-                    </div>
+    <main>
+        <section class="hero shell" aria-labelledby="hero-title">
+            <div class="intro">
+                <p class="eyebrow"><span></span> Residential society management</p>
+                <h1 id="hero-title">A better way<br>to run your<br><em>society.</em></h1>
+                <p class="lede">Bring maintenance, notices, complaints and resident records together in one place.</p>
+                <div class="actions">
+                    <a class="button button-accent" href="register.jsp" id="btn-register">Register your society</a>
+                    <a class="text-link" href="#society-model">Explore the model</a>
                 </div>
             </div>
 
-            <aside class="landing-command-panel" aria-label="SocietEase workflow snapshot">
-                <div class="panel-header">
-                    <span>Live Society Snapshot</span>
-                    <span class="status-dot">Online</span>
+            <figure class="model" id="society-model" aria-labelledby="model-title">
+                <div class="viewfinder" aria-hidden="true"></div>
+                <div class="model-heading">
+                    <span id="model-title">The society model</span>
+                    <span class="model-subtitle">Interactive preview</span>
                 </div>
-                <div class="mini-map">
-                    <div class="tower tower-a">
-                        <span></span><span></span><span></span><span></span>
-                        <span></span><span></span><span></span><span></span>
-                    </div>
-                    <div class="tower tower-b">
-                        <span></span><span></span><span></span><span></span>
-                        <span></span><span></span><span></span><span></span>
-                    </div>
-                    <div class="tower tower-c">
-                        <span></span><span></span><span></span><span></span>
-                        <span></span><span></span><span></span><span></span>
-                    </div>
-                </div>
-                <div class="workflow-list">
+                <canvas id="societyScene" aria-label="Interactive 3D model of a residential complex with three towers" role="img">Three residential towers sit on a landscaped plaza.</canvas>
+                <figcaption class="model-caption">
                     <div>
-                        <span class="workflow-icon">01</span>
-                        <p><strong>Residents</strong><small>Encrypted profiles and apartments</small></p>
+                        <strong id="model-label">After dark</strong>
+                        <span id="model-description" aria-live="polite">Drag to turn. Tap a tower to zoom.</span>
                     </div>
-                    <div>
-                        <span class="workflow-icon">02</span>
-                        <p><strong>Maintenance</strong><small>Razorpay-ready fee collection</small></p>
+                    <div class="model-controls" aria-label="Model controls">
+                        <button type="button" id="rotate-left" aria-label="Rotate building left">&#8634;</button>
+                        <button type="button" id="rotate-right" aria-label="Rotate building right">&#8635;</button>
+                        <button type="button" id="model-zoom" aria-label="Zoom in on the model" aria-pressed="false">+</button>
+                        <button type="button" id="lighting" aria-pressed="false">Daylight</button>
                     </div>
-                    <div>
-                        <span class="workflow-icon">03</span>
-                        <p><strong>Community</strong><small>Notices, helpers, committees</small></p>
-                    </div>
-                </div>
-            </aside>
+                </figcaption>
+            </figure>
         </section>
 
-        <section class="landing-feature-strip" aria-label="Key features">
-            <article>
-                <span>Blocks</span>
-                <strong>Dynamic tower setup</strong>
-            </article>
-            <article>
-                <span>Payments</span>
-                <strong>Maintenance tracking</strong>
-            </article>
-            <article>
-                <span>Security</span>
-                <strong>CSRF and encrypted PII</strong>
-            </article>
-            <article>
-                <span>Alerts</span>
-                <strong>Email-based updates</strong>
-            </article>
+        <section class="capabilities" id="how-it-works" aria-labelledby="features-title">
+            <div class="shell">
+                <div class="section-intro">
+                    <h2 id="features-title">From move-in<br>to everyday living.</h2>
+                    <p>Set up the places people live. Then give residents and managers a shared place to handle the work that keeps a community running.</p>
+                </div>
+                <div class="feature-list">
+                    <article>
+                        <span class="feature-icon icon-layout" aria-hidden="true"></span>
+                        <h3>Map your society</h3>
+                        <p>Organize towers, wings or individual homes, and give each unit a label that matches your layout.</p>
+                    </article>
+                    <article>
+                        <span class="feature-icon icon-payment" aria-hidden="true"></span>
+                        <h3>Collect maintenance</h3>
+                        <p>Track maintenance dues and payments. Residents can pay online through Razorpay.</p>
+                    </article>
+                    <article>
+                        <span class="feature-icon icon-message" aria-hidden="true"></span>
+                        <h3>Keep residents informed</h3>
+                        <p>Publish society notices and give residents a place to submit and follow up on complaints.</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <section class="closing shell">
+            <div>
+                <h2>Bring your society online.</h2>
+                <p>Register your society and map out its homes.</p>
+            </div>
+            <a class="button button-dark" href="register.jsp">Register your society</a>
         </section>
     </main>
 
-    <script type="module" src="js/landing-3d.js"></script>
-    <script src="js/global-ui.js" defer></script>
+    <footer class="footer shell">
+        <a class="wordmark" href="index.jsp">
+            <span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>
+            Societease
+        </a>
+        <a class="login-link" href="login.jsp">Resident and manager login</a>
+    </footer>
 </body>
 </html>
